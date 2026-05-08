@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pour Ambre ♥</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#07000f;color:#fff8f0;font-family:'Lato',sans-serif}
+
+/* ─── LANDING ─── */
+#landing{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;background:radial-gradient(ellipse at 50% 60%,#1a0030 0%,#07000f 70%);transition:opacity 1.2s ease,transform 1.2s ease}
+#landing.hide{opacity:0;pointer-events:none;transform:scale(1.04)}
+.landing-pre{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(1rem,2.5vw,1.4rem);color:#cc7eb5;letter-spacing:.18em;margin-bottom:.6rem;opacity:.85}
+.landing-name{font-family:'Playfair Display',serif;font-size:clamp(3.5rem,10vw,7rem);font-weight:700;background:linear-gradient(135deg,#ff6fa8 0%,#ff2d78 50%,#c9006e 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;letter-spacing:.04em;filter:drop-shadow(0 0 32px #ff2d7888)}
+.landing-from{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(.9rem,2vw,1.2rem);color:#d49abb;margin-top:.8rem;letter-spacing:.22em}
+#play-btn{margin-top:3.5rem;background:none;border:2px solid #ff2d78;color:#ff2d78;font-family:'Playfair Display',serif;font-size:clamp(1rem,2.5vw,1.25rem);padding:.9em 2.4em;border-radius:99px;cursor:pointer;letter-spacing:.14em;transition:all .3s ease;position:relative;overflow:hidden}
+#play-btn::before{content:'';position:absolute;inset:0;background:#ff2d78;opacity:0;transition:opacity .3s}
+#play-btn:hover::before{opacity:.12}
+#play-btn:hover{box-shadow:0 0 28px #ff2d7866;transform:scale(1.04)}
+#play-btn span{position:relative;z-index:1}
+#landing-canvas{position:absolute;inset:0;pointer-events:none}
+
+/* ─── MAIN SHOW ─── */
+#show{position:fixed;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+#show.visible{opacity:1;pointer-events:auto}
+#show-header{text-align:center;padding:.5rem 1rem;font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(.75rem,1.8vw,1rem);color:#cc7eb5;letter-spacing:.18em;border-bottom:1px solid #2a0040;background:#07000f99;flex-shrink:0}
+#panels{display:flex;flex:1;min-height:0}
+#lyrics-panel{flex:1;min-width:0;padding:1.6rem 2.2rem;overflow:hidden;display:flex;flex-direction:column;justify-content:center;border-right:1px solid #2a0040}
+#effects-panel{width:46%;flex-shrink:0}
+#yt-wrap{position:fixed;bottom:1rem;right:1rem;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+
+/* ─── LYRICS ─── */
+.lyric-line{font-size:clamp(.85rem,1.9vw,1.1rem);line-height:1.9;transition:all .4s ease;white-space:pre-wrap}
+.lyric-line.past{color:#4a2a45;font-size:clamp(.75rem,1.6vw,.95rem)}
+.lyric-line.current{color:#fff8f0;font-size:clamp(1rem,2.3vw,1.3rem);font-weight:400;text-shadow:0 0 18px #ff2d7844}
+.lyric-line.future{color:#6b3a62}
+.lyric-line.section{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(.7rem,1.5vw,.85rem);color:#7a3a70;letter-spacing:.2em}
+.lyric-line.jtaime .ambre{color:#ff6fa8;font-style:italic;text-shadow:0 0 12px #ff2d7888}
+
+/* ─── YT hidden ─── */
+#ytplayer{width:1px;height:1px}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing">
+  <canvas id="landing-canvas"></canvas>
+  <div class="landing-pre">Pour ma chérie</div>
+  <div class="landing-name">Ambre</div>
+  <div class="landing-from">d'Alex, avec tout mon amour</div>
+  <button id="play-btn"><span>&#9829; Écouter</span></button>
+</div>
+
+<!-- MAIN SHOW -->
+<div id="show">
+  <div id="show-header">Je t'aime &mdash; Lara Fabian &nbsp;&#9829;&nbsp; Pour Ambre</div>
+  <div id="panels">
+    <div id="lyrics-panel"></div>
+    <canvas id="effects-panel"></canvas>
+  </div>
+</div>
+
+<div id="yt-wrap"><div id="ytplayer"></div></div>
+
+<script>
+// ─── Lyrics data ───────────────────────────────────────────────────────────
+const RAW_LINES = [
+  "",
+  "[Couplet 1]",
+  "",
+  "D\u2019accord, il existait d\u2019autres fa\u00e7ons de se quitter",
+  "",
+  "Quelques \u00e9clats de verre auraient peut-\u00eatre pu nous aider",
+  "",
+  "Dans ce silence amer, j\u2019ai d\u00e9cid\u00e9 de pardonner",
+  "",
+  "Les erreurs qu\u2019on peut faire \u00e0 trop s\u2019aimer",
+  "",
+  "D\u2019accord, la petite fille en moi souvent te r\u00e9clamait",
+  "",
+  "Presque comme une m\u00e8re, tu me bordais, me prot\u00e9geais",
+  "",
+  "Je t\u2019ai vol\u00e9 ce sang qu\u2019on n\u2019aurait pas d\u00fb partager",
+  "",
+  "\u00c0 bout de mots, de r\u00eaves, je vais crier",
+  "",
+  "[Refrain]",
+  "",
+  "Je t\u2019aime, je t\u2019aime",
+  "",
+  "Comme un fou, comme un soldat",
+  "",
+  "Comme une star de cin\u00e9ma",
+  "",
+  "Je t\u2019aime, je t\u2019aime",
+  "",
+  "Comme un loup, comme un roi",
+  "",
+  "Comme un homme que je ne suis pas",
+  "",
+  "Tu vois, je t\u2019aime comme \u00e7a",
+  "",
+  "[Couplet 2]",
+  "",
+  "D\u2019accord, je t\u2019ai confi\u00e9 tous mes sourires, tous mes secrets",
+  "",
+  "M\u00eame ceux dont seul un fr\u00e8re est le gardien inavou\u00e9",
+  "",
+  "Dans cette maison de pierre, Satan nous regardait danser",
+  "",
+  "J\u2019ai tant voulu la guerre de corps qui se faisaient la paix",
+  "",
+  "[Refrain]",
+  "",
+  "Je t\u2019aime, je t\u2019aime",
+  "",
+  "Comme un fou, comme un soldat",
+  "",
+  "Comme une star de cin\u00e9ma",
+  "",
+  "Je t\u2019aime, je t\u2019aime",
+  "",
+  "Comme un loup, comme un roi",
+  "",
+  "Comme un homme que je ne suis pas",
+  "",
+  "Tu vois, je t\u2019aime comme \u00e7a",
+  "",
+  "[Pause instrumentale]",
+  "",
+  "[Refrain]",
+  "",
+  "Je t\u2019aime, je t\u2019aime",
+  "",
+  "Comme un fou, comme un soldat",
+  "",
+  "Comme une star de cin\u00e9ma",
+  "",
+  "Je t\u2019aime, je t\u2019aime, je t\u2019aime, je t\u2019aime, je t\u2019aime, je t\u2019aime",
+  "",
+  "Comme un loup, comme un roi",
+  "",
+  "Comme un homme que je ne suis pas",
+  "",
+  "Tu vois, je t\u2019aime comme \u00e7a",
+  "",
+  "Ouh-ouh ouh-ouh-ouh",
+  "",
+  "Tu vois, je t\u2019aime comme \u00e7a"
+];
+
+// Inject ", Ambre" after every "je t'aime"
+function injectAmbre(text) {
+  return text.replace(/je\s+t[\u2019']aime/gi, m => m + ", Ambre");
+}
+
+const LINES = RAW_LINES.map(injectAmbre);
+
+// ─── Timing anchors [lineIndex, seconds] ──────────────────────────────────
+const ANCHORS = [
+  [0,0],[1,19.5],[3,21.5],[5,29.3],[7,37.2],[9,44.7],[11,52.8],[13,60.9],
+  [15,68.5],[17,76.3],[19,82.3],[21,84.3],[23,91.6],[25,95.1],[27,100.2],
+  [29,107.3],[31,110.8],[33,115.0],[35,122.1],[37,124.1],[39,132.0],
+  [41,139.8],[43,147.6],[45,153.6],[47,155.6],[49,162.9],[51,166.5],
+  [53,171.3],[55,178.4],[57,181.9],[59,186.1],[61,193.0],[63,207.5],
+  [65,210.0],[67,217.3],[69,220.8],[71,226.0],[73,236.5],[75,240.0],
+  [77,244.2],[79,250.5],[81,256.8]
+];
+
+// Piecewise-linear interpolation
+function buildTimes() {
+  const t = new Array(LINES.length).fill(0);
+  for (let i = 0; i < ANCHORS.length - 1; i++) {
+    const [ia, ta] = ANCHORS[i], [ib, tb] = ANCHORS[i+1];
+    for (let l = ia; l < ib; l++) {
+      t[l] = ta + (tb - ta) * (l - ia) / (ib - ia);
+    }
+  }
+  const [lastI, lastT] = ANCHORS[ANCHORS.length - 1];
+  t[lastI] = lastT;
+  for (let l = lastI + 1; l < LINES.length; l++) t[l] = lastT + (l - lastI) * 0.5;
+  return t;
+}
+const LINE_TIMES = buildTimes();
+
+// ─── Musical constants ────────────────────────────────────────────────────
+const BPM = 122;
+const BEAT = 60 / BPM;      // ~0.492 s
+const BAR  = BEAT * 4;      // ~1.967 s
+
+const CHORUS_RANGES = [[19,33],[45,59],[63,81]];
+const JTAIME_LINES  = new Set([21,27,33,47,53,59,65,71,77,81]);
+
+function isChorus(li) { return CHORUS_RANGES.some(([a,b]) => li >= a && li <= b); }
+
+// ─── Section/blank detection ──────────────────────────────────────────────
+const SECTION_RE = /^\[.*\]$/;
+function isSection(t) { return SECTION_RE.test(t.trim()); }
+
+// ─── Canvas fireworks ─────────────────────────────────────────────────────
+const efxCanvas = document.getElementById('effects-panel');
+const ctx       = efxCanvas.getContext('2d');
+
+function resizeEfx() {
+  efxCanvas.width  = efxCanvas.offsetWidth;
+  efxCanvas.height = efxCanvas.offsetHeight;
+}
+window.addEventListener('resize', resizeEfx);
+
+// Heart outline points (unit scale, y-down)
+function heartPoints(n=40) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI;
+    const x = 16 * Math.pow(Math.sin(a), 3);
+    const y = -(13*Math.cos(a) - 5*Math.cos(2*a) - 2*Math.cos(3*a) - Math.cos(4*a));
+    pts.push([x/16, y/16]);
+  }
+  return pts;
+}
+function letterAPoints(n=36) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / n;
+    let x, y;
+    if (t < 0.35) {
+      x = -0.5 + t/0.35;  y = 0.5 - t/0.35;
+    } else if (t < 0.70) {
+      const u = (t-0.35)/0.35;
+      x = 0.5 - u;        y = -0.5 + u;
+    } else {
+      const u = (t-0.70)/0.30;
+      x = -0.2 + 0.4*u;   y = 0.0;
+    }
+    pts.push([x, y]);
+  }
+  return pts;
+}
+const HEART_PTS = heartPoints();
+const A_PTS     = letterAPoints();
+
+const COLORS = ['#ff6fa8','#ff2d78','#ff99cc','#ffb3d9','#ff4da6','#cc007a','#ff80bf'];
+
+class Particle {
+  constructor(sx, sy, tx, ty, color, ttl) {
+    this.x=sx; this.y=sy; this.tx=tx; this.ty=ty;
+    this.color=color; this.ttl=ttl; this.age=0;
+    this.arrived=false; this.vx=0; this.vy=0;
+  }
+  step() {
+    this.age++;
+    if (!this.arrived) {
+      const dx=this.tx-this.x, dy=this.ty-this.y;
+      const d=Math.hypot(dx,dy);
+      const step=d<1.2?d:Math.max(1.2, d*0.18);
+      if (d < 1.0) { this.x=this.tx; this.y=this.ty; this.arrived=true;
+        this.vx=(Math.random()-.5)*.8; this.vy=(Math.random()-.5)*.8-.3;
+      } else { this.x+=dx/d*step; this.y+=dy/d*step; }
+    } else {
+      this.x+=this.vx; this.y+=this.vy;
+      this.vy+=0.045; this.vx*=0.97; this.vy*=0.975;
+    }
+    return this.age < this.ttl;
+  }
+  draw() {
+    const life = 1 - this.age/this.ttl;
+    const fade = this.arrived && this.age > this.ttl*0.4;
+    ctx.globalAlpha = fade ? life*life : Math.min(1, life*2);
+    ctx.fillStyle = this.color;
+    const r = fade ? Math.max(.5, 1.5*life) : 2;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, r, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+class Rocket {
+  constructor(x, y, w, h) {
+    this.x=x; this.y=y; this.vy=-(h*.018+Math.random()*h*.009);
+    this.ttl=Math.floor(h*.4+Math.random()*h*.2);
+    this.age=0; this.done=false;
+    this.w=w; this.h=h;
+  }
+  step() {
+    this.age++;
+    this.y+=this.vy;
+    this.vy+=this.h*0.0006;
+    if (this.age>=this.ttl || this.y<=this.h*.1 || this.vy>=-0.1) {
+      this.done=true;
+    }
+  }
+  draw() {
+    ctx.globalAlpha=.9;
+    ctx.fillStyle='#ffccee';
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 2, 0, Math.PI*2);
+    ctx.fill();
+  }
+  explode(particles) {
+    const use = Math.random()<.6 ? HEART_PTS : A_PTS;
+    const span = Math.min(this.w*.32, this.h*.28, Math.max(40, this.w*.18));
+    const scale = span;
+    const color = COLORS[Math.floor(Math.random()*COLORS.length)];
+    const ttl = 70 + Math.floor(Math.random()*40);
+    for (const [ox,oy] of use) {
+      if (Math.random()<.15) continue;
+      const tx = this.x + ox*scale;
+      const ty = this.y + oy*scale;
+      particles.push(new Particle(this.x, this.y, tx, ty, color, ttl));
+    }
+  }
+}
+
+let rockets=[], particles=[];
+let cooldown=20, efxElapsed=0, efxChorus=false, pendingBurst=false;
+
+function efxTick(elapsed, chorus, newJtaime) {
+  efxElapsed=elapsed; efxChorus=chorus;
+  if (newJtaime) pendingBurst=true;
+}
+
+function efxFrame() {
+  requestAnimationFrame(efxFrame);
+  const W=efxCanvas.width, H=efxCanvas.height;
+  if (W<10||H<10) return;
+
+  ctx.globalAlpha=.18;
+  ctx.fillStyle='#07000f';
+  ctx.fillRect(0,0,W,H);
+
+  const e=efxElapsed;
+  const beatPhase = (e%BEAT)/BEAT;
+  const barPhase  = (e%BAR)/BAR;
+  const onBeat    = beatPhase<.18;
+  const downbeat  = barPhase<.10;
+
+  let spawnChance = efxChorus ? (.3 + (downbeat?.3:onBeat?.15:0)) : (.08 + (onBeat?.06:0));
+  cooldown--;
+
+  if (pendingBurst && rockets.length===0 && particles.length<120) {
+    const rx = W*.2 + Math.random()*W*.6;
+    rockets.push(new Rocket(rx, H, W, H));
+    cooldown = efxChorus ? 3 : 15;
+    pendingBurst = false;
+  } else if (rockets.length===0 && cooldown<=0 && particles.length<100 && Math.random()<spawnChance) {
+    const rx = W*.1 + Math.random()*W*.8;
+    rockets.push(new Rocket(rx, H, W, H));
+    cooldown = efxChorus ? (4+Math.floor(Math.random()*10)) : (20+Math.floor(Math.random()*30));
+  }
+
+  rockets = rockets.filter(r => {
+    r.step();
+    if (r.done) { r.explode(particles); return false; }
+    r.draw(); return true;
+  });
+
+  particles = particles.filter(p => {
+    const alive = p.step();
+    if (alive) p.draw();
+    return alive;
+  });
+  if (particles.length > 160) particles.splice(0, particles.length-160);
+
+  ctx.globalAlpha=1;
+}
+
+// ─── Lyrics renderer ──────────────────────────────────────────────────────
+const lyricsPanel = document.getElementById('lyrics-panel');
+let lastVisible = -1;
+
+function buildLyricLine(text, idx) {
+  const div = document.createElement('div');
+  div.className = 'lyric-line future';
+  div.dataset.idx = idx;
+  if (!text) { div.style.height='.5em'; div.innerHTML='&nbsp;'; return div; }
+  if (isSection(text)) div.classList.add('section');
+  // mark "Ambre" occurrences
+  const html = text.replace(/, Ambre/g, ', <span class="ambre">Ambre</span>');
+  div.innerHTML = html;
+  return div;
+}
+
+function initLyrics() {
+  lyricsPanel.innerHTML = '';
+  for (let i=0; i<LINES.length; i++) {
+    lyricsPanel.appendChild(buildLyricLine(LINES[i], i));
+  }
+}
+
+function updateLyrics(visible) {
+  if (visible === lastVisible) return;
+  lastVisible = visible;
+  const els = lyricsPanel.querySelectorAll('.lyric-line');
+  els.forEach((el, i) => {
+    el.className = 'lyric-line';
+    if (isSection(LINES[i]||'')) el.classList.add('section');
+    if (i < visible-1)      el.classList.add('past');
+    else if (i === visible-1) el.classList.add('current');
+    else                    el.classList.add('future');
+    if (JTAIME_LINES.has(i) && i <= visible) el.classList.add('jtaime');
+  });
+  // scroll current line into view
+  const cur = lyricsPanel.querySelector('.lyric-line.current');
+  if (cur) cur.scrollIntoView({block:'center',behavior:'smooth'});
+}
+
+// ─── YouTube IFrame API ───────────────────────────────────────────────────
+let player, playerReady=false, t0=null, syncInterval=null;
+
+window.onYouTubeIframeAPIReady = function() {
+  player = new YT.Player('ytplayer', {
+    videoId: '0HlZDKEY9Lg',
+    playerVars: {autoplay:0, controls:0, rel:0, modestbranding:1, iv_load_policy:3},
+    events: {
+      onReady: () => { playerReady=true; },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING && t0===null) t0 = performance.now()/1000 - (player.getCurrentTime()||0);
+      }
+    }
+  });
+};
+
+function startShow() {
+  document.getElementById('landing').classList.add('hide');
+  setTimeout(() => { document.getElementById('show').classList.add('visible'); }, 400);
+  initLyrics();
+  resizeEfx();
+  efxFrame();
+
+  // start YouTube
+  function tryPlay() {
+    if (playerReady) {
+      player.playVideo();
+    } else {
+      setTimeout(tryPlay, 200);
+    }
+  }
+  tryPlay();
+
+  // main sync loop
+  syncInterval = setInterval(() => {
+    let elapsed;
+    if (t0 !== null) {
+      elapsed = performance.now()/1000 - t0;
+      // re-sync with player every 5 s to prevent drift
+      if (Math.floor(elapsed) % 5 === 0 && playerReady) {
+        const pt = player.getCurrentTime ? player.getCurrentTime() : null;
+        if (pt != null && Math.abs(elapsed - pt) > 0.3) t0 = performance.now()/1000 - pt;
+        elapsed = pt || elapsed;
+      }
+    } else {
+      elapsed = 0;
+    }
+
+    let visible = 0;
+    while (visible < LINES.length && elapsed >= LINE_TIMES[visible]) visible++;
+
+    const curLine = Math.max(0, visible-1);
+    const chorus  = isChorus(curLine);
+    const newJt   = (visible !== lastVisible) && JTAIME_LINES.has(curLine);
+
+    efxTick(elapsed, chorus, newJt);
+    updateLyrics(visible);
+
+    if (elapsed > LINE_TIMES[LINES.length-1] + 8) clearInterval(syncInterval);
+  }, 55);
+}
+
+document.getElementById('play-btn').addEventListener('click', startShow);
+
+// ─── Landing page floating hearts ────────────────────────────────────────
+const lc = document.getElementById('landing-canvas');
+const lctx = lc.getContext('2d');
+function resizeLc() { lc.width=lc.offsetWidth; lc.height=lc.offsetHeight; }
+window.addEventListener('resize', resizeLc);
+resizeLc();
+
+const floaters = Array.from({length:22}, () => ({
+  x: Math.random(), y: Math.random()+.5,
+  size: 8+Math.random()*18, speed: .0003+Math.random()*.0005,
+  drift: (Math.random()-.5)*.0002, opacity: .1+Math.random()*.25,
+  phase: Math.random()*Math.PI*2
+}));
+
+function drawHeart(cx,cy,r,alpha,color) {
+  lctx.save();
+  lctx.globalAlpha=alpha;
+  lctx.fillStyle=color;
+  lctx.beginPath();
+  const s=r/8;
+  lctx.moveTo(cx,cy+s*2);
+  lctx.bezierCurveTo(cx-s*5,cy-s*2, cx-s*9,cy+s*3, cx,cy+s*7);
+  lctx.bezierCurveTo(cx+s*9,cy+s*3, cx+s*5,cy-s*2, cx,cy+s*2);
+  lctx.fill();
+  lctx.restore();
+}
+
+function landingFrame(ts) {
+  if (!document.getElementById('landing').classList.contains('hide')) requestAnimationFrame(landingFrame);
+  const W=lc.width,H=lc.height;
+  lctx.clearRect(0,0,W,H);
+  for (const f of floaters) {
+    f.y -= f.speed;
+    f.x += f.drift + Math.sin(ts*.0005+f.phase)*.0001;
+    if (f.y < -.1) { f.y=1.1; f.x=Math.random(); }
+    drawHeart(f.x*W, f.y*H, f.size, f.opacity, '#ff2d78');
+  }
+}
+requestAnimationFrame(landingFrame);
+</script>
+<script src="https://www.youtube.com/iframe_api" async></script>
+</body>
+</html>
